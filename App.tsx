@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Menu, X, Phone, MapPin, Mail, Instagram, ChevronRight, Award, PenTool, Truck, ArrowRight, Filter, Database, Loader } from 'lucide-react';
+import { Menu, X, Phone, MapPin, Mail, Instagram, ChevronRight, Award, PenTool, Truck, ArrowRight, Filter, Database, Loader, Send } from 'lucide-react';
 import { Page, Product, Category, WoodType, StyleType, Testimonial, ContactInfo } from './types';
 import { DEFAULT_CONTACT_INFO, MOCK_PRODUCTS, TESTIMONIALS, GOOGLE_SHEET_CONFIG } from './constants';
 
@@ -624,6 +624,48 @@ const ProductsPage: React.FC<ProductsPageProps> = ({ products, contact }) => {
 
 // Contact Page
 const ContactPage: React.FC<{ contact: ContactInfo }> = ({ contact }) => {
+  const [formData, setFormData] = useState({
+    name: '',
+    contact: '',
+    subject: 'Tanya Produk',
+    message: ''
+  });
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const getMessageBody = () => {
+    return `Halo UKIRANS FURNITURE,
+    
+Saya ingin bertanya/memesan melalui website:
+
+Nama: ${formData.name || '-'}
+Kontak: ${formData.contact || '-'}
+Subjek: ${formData.subject}
+
+Pesan:
+${formData.message || '-'}`;
+  };
+
+  const handleSend = (type: 'wa' | 'email') => {
+    if (!formData.name || !formData.contact || !formData.message) {
+      alert("Mohon lengkapi Nama, Kontak, dan Pesan Anda.");
+      return;
+    }
+
+    const body = getMessageBody();
+
+    if (type === 'wa') {
+      const url = `https://wa.me/${contact.whatsappClean}?text=${encodeURIComponent(body)}`;
+      window.open(url, '_blank');
+    } else {
+      const url = `mailto:${contact.email}?subject=${encodeURIComponent(formData.subject)}&body=${encodeURIComponent(body)}`;
+      window.location.href = url;
+    }
+  };
+
   return (
     <div className="pt-24 pb-20">
       <div className="container mx-auto px-4">
@@ -692,20 +734,41 @@ const ContactPage: React.FC<{ contact: ContactInfo }> = ({ contact }) => {
           {/* Contact Form */}
           <div className="bg-white p-8 rounded-lg shadow-lg border-t-4 border-wood-accent">
             <h3 className="font-serif text-2xl text-stone-800 mb-2 font-bold">Kirim Pesan</h3>
-            <p className="text-stone-500 mb-8 text-sm">Isi formulir di bawah ini, kami akan membalas via Email atau WhatsApp secepatnya.</p>
+            <p className="text-stone-500 mb-8 text-sm">Isi formulir di bawah ini dan pilih metode pengiriman pesan Anda.</p>
             
-            <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); alert("Terima kasih! Pesan Anda telah terkirim (Simulasi)."); }}>
+            <form className="space-y-5" onSubmit={(e) => e.preventDefault()}>
               <div>
                 <label className="block text-sm font-bold text-stone-700 mb-1">Nama Lengkap</label>
-                <input type="text" className="w-full border border-stone-300 p-3 rounded focus:outline-none focus:border-wood-accent focus:ring-1 focus:ring-wood-accent transition" placeholder="Nama Anda" required />
+                <input 
+                  type="text" 
+                  name="name"
+                  value={formData.name}
+                  onChange={handleChange}
+                  className="w-full border border-stone-300 p-3 rounded focus:outline-none focus:border-wood-accent focus:ring-1 focus:ring-wood-accent transition" 
+                  placeholder="Nama Anda" 
+                  required 
+                />
               </div>
               <div>
                 <label className="block text-sm font-bold text-stone-700 mb-1">Email / WhatsApp</label>
-                <input type="text" className="w-full border border-stone-300 p-3 rounded focus:outline-none focus:border-wood-accent focus:ring-1 focus:ring-wood-accent transition" placeholder="example@email.com / 0812..." required />
+                <input 
+                  type="text" 
+                  name="contact"
+                  value={formData.contact}
+                  onChange={handleChange}
+                  className="w-full border border-stone-300 p-3 rounded focus:outline-none focus:border-wood-accent focus:ring-1 focus:ring-wood-accent transition" 
+                  placeholder="example@email.com / 0812..." 
+                  required 
+                />
               </div>
               <div>
                 <label className="block text-sm font-bold text-stone-700 mb-1">Subjek</label>
-                <select className="w-full border border-stone-300 p-3 rounded focus:outline-none focus:border-wood-accent focus:ring-1 focus:ring-wood-accent transition">
+                <select 
+                  name="subject"
+                  value={formData.subject}
+                  onChange={handleChange}
+                  className="w-full border border-stone-300 p-3 rounded focus:outline-none focus:border-wood-accent focus:ring-1 focus:ring-wood-accent transition"
+                >
                   <option>Tanya Produk</option>
                   <option>Custom Order</option>
                   <option>Cek Status Pesanan</option>
@@ -714,11 +777,33 @@ const ContactPage: React.FC<{ contact: ContactInfo }> = ({ contact }) => {
               </div>
               <div>
                 <label className="block text-sm font-bold text-stone-700 mb-1">Pesan</label>
-                <textarea rows={5} className="w-full border border-stone-300 p-3 rounded focus:outline-none focus:border-wood-accent focus:ring-1 focus:ring-wood-accent transition" placeholder="Tuliskan detail kebutuhan furniture Anda..." required></textarea>
+                <textarea 
+                  rows={5} 
+                  name="message"
+                  value={formData.message}
+                  onChange={handleChange}
+                  className="w-full border border-stone-300 p-3 rounded focus:outline-none focus:border-wood-accent focus:ring-1 focus:ring-wood-accent transition" 
+                  placeholder="Tuliskan detail kebutuhan furniture Anda..." 
+                  required
+                ></textarea>
               </div>
-              <button type="submit" className="w-full bg-stone-900 text-white font-bold uppercase tracking-widest py-4 hover:bg-wood-accent transition duration-300">
-                Kirim Pesan
-              </button>
+              
+              <div className="grid grid-cols-2 gap-4 pt-2">
+                <button 
+                  type="button" 
+                  onClick={() => handleSend('wa')}
+                  className="w-full bg-green-600 text-white font-bold uppercase tracking-widest py-4 px-2 hover:bg-green-700 transition duration-300 flex items-center justify-center gap-2 rounded text-sm md:text-base"
+                >
+                  <Phone size={20} /> Via WhatsApp
+                </button>
+                <button 
+                  type="button" 
+                  onClick={() => handleSend('email')}
+                  className="w-full bg-stone-800 text-white font-bold uppercase tracking-widest py-4 px-2 hover:bg-stone-900 transition duration-300 flex items-center justify-center gap-2 rounded text-sm md:text-base"
+                >
+                  <Mail size={20} /> Via Email
+                </button>
+              </div>
             </form>
           </div>
         </div>
